@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Providers } from "~/components/Providers";
 import "~/styles/globals.css";
 
 const dDin = localFont({
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s — Study Room",
   },
   description:
-    "A local-first study console: shared focus timers, tasks, a seven-day schedule, notes, and crew comms. No account, no server — everything stays in your browser.",
+    "A quiet mission control for study sessions: shared focus cycles, tasks, a seven-day schedule, notes, crew chat, and Google Calendar + Tasks sync.",
   applicationName: "Study Room",
   openGraph: {
     title: "Study Room — Focus, in formation.",
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "Study Room — Focus, in formation.",
     description:
-      "A local-first study console with shared focus timers, tasks, schedule, notes, and crew comms.",
+      "A shared study console with focus timers, tasks, schedule, notes, crew chat, and Google Calendar + Tasks sync.",
   },
 };
 
@@ -62,7 +63,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

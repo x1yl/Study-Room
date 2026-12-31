@@ -23,10 +23,10 @@ export function SiteHeader() {
       </Link>
       <div className="nav-right">
         <nav className="nav-links" aria-label="Primary">
-          <a className="nav-link landing-only" href="#systems">
+          <a className="nav-link landing-only" href="/#systems">
             Systems
           </a>
-          <a className="nav-link landing-only" href="#consoles">
+          <a className="nav-link landing-only" href="/#consoles">
             Consoles
           </a>
         </nav>

@@ -13,25 +13,25 @@ import { SiteHeader } from "~/components/SiteHeader";
 const TICKER = [
   { value: "25:00", label: "Default focus cycle" },
   { value: "04", label: "Cycles before long break" },
-  { value: "00", label: "Accounts required" },
-  { value: "100%", label: "Stored in this browser" },
+  { value: "30d", label: "Calendar lookahead" },
+  { value: "01", label: "Shared room channel" },
 ];
 
 const STEPS = [
   {
     index: "01",
-    title: "Create a room",
-    copy: "Name it, give it an objective, and you’re in. No sign-up screen, no inbox verification, no empty dashboard.",
+    title: "Sign in",
+    copy: "Continue with Discord or Google. Google also connects Calendar and Tasks; Discord users can link Google later from any room.",
   },
   {
     index: "02",
-    title: "Set the manifest",
-    copy: "Add the three things that would make today count. Put a session and a deadline on the seven-day schedule.",
+    title: "Create or join a room",
+    copy: "Name it, give it an objective, and share the six-character code or invite link. Members can join from any device.",
   },
   {
     index: "03",
     title: "Run the clock",
-    copy: "Start the shared focus timer and check in on comms when the cycle lands. Open a second tab to watch it sync.",
+    copy: "Start the shared focus timer and check in on comms when the cycle lands. Every member sees the same clock, tasks, notes, and channel.",
   },
 ];
 
@@ -46,8 +46,9 @@ export default function HomePage() {
             <h1 id="hero-title">Focus, in formation.</h1>
             <p className="lead">
               A quiet mission control for study sessions: shared focus cycles, a finite
-              task list, a seven-day schedule, and one channel for your crew. No account.
-              No noise. Everything stays on this device.
+              task list, a seven-day schedule, and one channel for your crew. Sign in,
+              open a room, and study together from anywhere — with Google Calendar and
+              Tasks along for the ride.
             </p>
             <Link className="btn-ghost" href="/dashboard">
               Enter mission control
@@ -59,7 +60,7 @@ export default function HomePage() {
               <span className="scroll-line" />
               Scroll
             </span>
-            <span className="micro">Local-first · Zero servers</span>
+            <span className="micro">Cloud-synced · Google Calendar + Tasks</span>
           </div>
         </section>
 
@@ -86,7 +87,8 @@ export default function HomePage() {
               </div>
               <p className="band-lead">
                 Study Room started as a collaborative Pomodoro app. It’s now a complete
-                local-first console: four instruments, one shared clock, and zero setup.
+                study console: shared rooms backed by a database, a focus clock, tasks,
+                notes, crew chat, and Google Calendar + Tasks synced into one place.
                 Close the noise, open a room, and do the work.
               </p>
             </div>
@@ -94,22 +96,22 @@ export default function HomePage() {
               <div className="spec-cell">
                 <span className="spec-num">01</span>
                 <h3>Shared clock</h3>
-                <p>Every tab sees the same countdown, cycle count, and next mode.</p>
+                <p>Everyone in the room sees the same countdown, cycle count, and next mode.</p>
               </div>
               <div className="spec-cell">
                 <span className="spec-num">02</span>
                 <h3>Finite manifest</h3>
-                <p>Tasks, due dates, and a progress line that only moves when you do.</p>
+                <p>Tasks, due dates, and a progress line that syncs across the whole crew.</p>
               </div>
               <div className="spec-cell">
                 <span className="spec-num">03</span>
-                <h3>Crew presence</h3>
-                <p>Know who is online, who is heads-down, and who is on a break.</p>
+                <h3>One room channel</h3>
+                <p>Real messages on the server, with crew roles and member management.</p>
               </div>
               <div className="spec-cell">
                 <span className="spec-num">04</span>
-                <h3>Zero friction</h3>
-                <p>No account, no database, no environment file. Just open and study.</p>
+                <h3>Google sync</h3>
+                <p>Upcoming Calendar events and due Tasks appear next to the room schedule.</p>
               </div>
             </div>
           </div>
@@ -128,9 +130,9 @@ export default function HomePage() {
             <div className="showcase-list">
               <Showcase
                 title="A countdown you can actually see."
-                copy="A shared Pomodoro clock with custom focus, short-break, and long-break lengths. Every tab in the room sees the same timer, the same cycle count, and the same next move."
+                copy="A shared Pomodoro clock with custom focus, short-break, and long-break lengths. Everyone in the room sees the same timer, the same cycle count, and the same next move."
                 points={[
-                  "Shared across tabs in real time",
+                  "Synced across every member in real time",
                   "Auto-advances from focus to break",
                   "Chime and elapsed-time log when a cycle lands",
                 ]}
@@ -142,28 +144,28 @@ export default function HomePage() {
                 points={[
                   "Open, done, and due-soon states at a glance",
                   "Today / Tomorrow labels that update themselves",
-                  "Clear completed in one action",
+                  "Shared manifest for everyone in the room",
                 ]}
                 visual={<TasksMock />}
                 reverse
               />
               <Showcase
                 title="One channel. Everyone in the same room."
-                copy="A compact crew panel shows who is online, who is heads-down, and who is on a break. The room channel handles quick check-ins, handoffs, and the occasional “starting now.”"
+                copy="The room channel keeps quick check-ins, handoffs, and the occasional “starting now” in one place. Hosts can add members by display name or remove them as the crew changes."
                 points={[
-                  "Live cross-tab presence with focus status",
+                  "Real room chat stored on the server",
                   "Fast-send chips for common check-ins",
-                  "System log records every completed cycle",
+                  "Host controls for adding and removing members",
                 ]}
                 visual={<CommsMock />}
               />
               <Showcase
-                title="The next seven days, on one strip."
-                copy="Put study blocks and deadlines on a seven-day agenda, then keep formulas, questions, and reminders in a shared notes pad that saves as you type."
+                title="The next seven days, plus Google."
+                copy="Put study blocks and deadlines on a seven-day agenda, then keep formulas, questions, and reminders in a shared notes pad that saves as you type. Google Calendar events and due Google Tasks show up in the same room."
                 points={[
                   "Seven-day strip with event counts",
-                  "Add events by day, time, and duration",
-                  "Autosaved room notes — no submit button",
+                  "Upcoming Google Calendar events and Tasks",
+                  "Shared room notes that save as you type",
                 ]}
                 visual={<ScheduleMock />}
                 reverse
@@ -183,8 +185,8 @@ export default function HomePage() {
                 </h2>
               </div>
               <p className="band-lead">
-                There is no onboarding funnel, no verification email, and no tour to skip.
-                Your first room takes about fifteen seconds to set up.
+                Sign in with Discord or Google, then create or join a room in about
+                fifteen seconds. No tour to skip, no empty dashboard.
               </p>
             </div>
             <div className="steps">
@@ -197,8 +199,8 @@ export default function HomePage() {
               ))}
             </div>
             <p className="protocol-note micro">
-              Tip / Open any room in a second tab — the timer, chat, tasks, and notes stay
-              in sync.
+              Tip / Open a room in another tab or on another device — the timer, chat,
+              tasks, and notes stay in sync.
             </p>
           </div>
         </section>
@@ -210,7 +212,7 @@ export default function HomePage() {
             </h2>
             <p className="lead">
               Bring a task list and a deadline. Study Room brings the clock, the crew,
-              and the quiet.
+              and the quiet — synced from any device.
             </p>
             <Link className="btn-ghost" href="/dashboard">
               Enter mission control

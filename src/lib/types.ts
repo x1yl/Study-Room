@@ -87,10 +87,27 @@ export interface Room {
 
 export type RoomsMap = Record<string, Room>;
 
+export interface RoomState {
+  tasks: Task[];
+  events: StudyEvent[];
+  notes: string;
+  timer: TimerState;
+  focusLog: FocusLogEntry[];
+}
+
 export interface Profile {
   id: string;
   name: string;
   createdAt: number;
+  email?: string | null;
+  image?: string | null;
+}
+
+export interface SessionUser {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
 }
 
 export interface Peer {

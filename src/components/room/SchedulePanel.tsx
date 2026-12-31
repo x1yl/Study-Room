@@ -13,8 +13,12 @@ import {
   weekdayName,
   weekdayShort,
 } from "~/lib/format";
-import { addEvent, deleteEvent } from "~/lib/store";
-import type { Profile, Room } from "~/lib/types";
+import type { Profile, Room, StudyEvent } from "~/lib/types";
+import { api } from "~/trpc/react";
+
+function newEventId(): string {
+  return `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 const DURATION_OPTIONS = [15, 20, 25, 30, 45, 60, 90, 120];
 
@@ -32,6 +36,20 @@ export function SchedulePanel({
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("18:00");
   const [duration, setDuration] = useState("30");
+  const [error, setError] = useState("");
+  const utils = api.useUtils();
+
+  const updateState = api.room.updateState.useMutation({
+    onSuccess: () => {
+      setError("");
+      void utils.room.getRoom.invalidate({ roomId: room.id });
+    },
+    onError: (mutationError) => setError(mutationError.message),
+  });
+
+  function updateEvents(next: StudyEvent[], onSuccess?: () => void) {
+    updateState.mutate({ roomId: room.id, events: next }, { onSuccess });
+  }
 
   useEffect(() => {
     if (todayKey && !selectedDate) setSelectedDate(todayKey);
@@ -73,14 +91,23 @@ export function SchedulePanel({
 
   function submitEvent(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title.trim() || !activeDate) return;
-    addEvent(room.id, profile, {
-      title,
+    const cleaned = title.trim();
+    if (!cleaned || !activeDate) return;
+    const entry: StudyEvent = {
+      id: newEventId(),
+      title: cleaned.slice(0, 90),
       date: activeDate,
-      time,
-      durationMin: Number(duration),
-    });
-    setTitle("");
+      time: /^\d{2}:\d{2}$/.test(time) ? time : "18:00",
+      durationMin: Math.min(180, Math.max(1, Math.round(Number(duration) || 30))),
+      createdAt: Date.now(),
+      createdBy: profile.id,
+      createdByName: profile.name,
+    };
+    updateEvents([...room.events, entry], () => setTitle(""));
+  }
+
+  function handleDelete(eventId: string) {
+    updateEvents(room.events.filter((item) => item.id !== eventId));
   }
 
   return (
@@ -162,7 +189,8 @@ export function SchedulePanel({
                     type="button"
                     aria-label={`Delete event “${event.title}”`}
                     title="Delete event"
-                    onClick={() => deleteEvent(room.id, event.id)}
+                    disabled={updateState.isPending}
+                    onClick={() => handleDelete(event.id)}
                   >
                     <TrashIcon />
                   </button>
@@ -171,6 +199,12 @@ export function SchedulePanel({
             );
           })}
         </ul>
+      )}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
 
       <form className="event-form" onSubmit={submitEvent}>
@@ -214,7 +248,7 @@ export function SchedulePanel({
           <button
             className="btn-solid btn-sm event-add"
             type="submit"
-            disabled={!title.trim() || !activeDate}
+            disabled={!title.trim() || !activeDate || updateState.isPending}
           >
             <PlusIcon /> Add
           </button>

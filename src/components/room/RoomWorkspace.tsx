@@ -3,29 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AppNav } from "~/components/AppNav";
 import { CopyIcon, TrashIcon } from "~/components/Icons";
-import { Onboarding } from "~/components/Onboarding";
 import { ProfileMenu } from "~/components/ProfileMenu";
 import { SiteFooter } from "~/components/SiteFooter";
 import { ThemeToggle } from "~/components/ThemeToggle";
 import { initials } from "~/lib/format";
+import { normalizeRoomCode } from "~/lib/room-code";
 import { playChime } from "~/lib/sound";
-import {
-  completeTimer,
-  deleteRoom,
-  joinRoomByCode,
-  leaveRoom,
-  normalizeRoomCode,
-  useProfile,
-  useRooms,
-  useSoundEnabled,
-} from "~/lib/store";
-import type { FocusStatus } from "~/lib/types";
+import { useSoundEnabled } from "~/lib/sound-store";
+import type { FocusStatus, Profile } from "~/lib/types";
 import { useNow } from "~/lib/useNow";
 import { usePresence } from "~/lib/usePresence";
+import { api } from "~/trpc/react";
 import { CommsPanel } from "./CommsPanel";
 import { FocusConsole } from "./FocusConsole";
+import { GoogleAgendaPanel } from "./GoogleAgendaPanel";
 import { NotesPanel } from "./NotesPanel";
 import { SchedulePanel } from "./SchedulePanel";
 import { TaskManifest } from "./TaskManifest";
@@ -52,20 +44,86 @@ async function copyText(value: string): Promise<boolean> {
   }
 }
 
-export function RoomWorkspace({ roomId }: { roomId: string }) {
+export function RoomWorkspace({
+  roomId,
+  profile,
+}: {
+  roomId: string;
+  profile: Profile;
+}) {
   const router = useRouter();
-  const profile = useProfile();
-  const rooms = useRooms();
+  const utils = api.useUtils();
   const now = useNow(500);
   const soundOn = useSoundEnabled();
-
   const code = normalizeRoomCode(roomId);
-  const room = rooms[code];
 
+  const [joined, setJoined] = useState(false);
+  const [joinError, setJoinError] = useState("");
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
+  const [actionError, setActionError] = useState("");
   const copyTimer = useRef<number | null>(null);
   const completedRef = useRef<number | null>(null);
 
+  const autoJoin = api.room.autoJoin.useMutation({
+    onSuccess: () => {
+      setJoinError("");
+      setJoined(true);
+      void utils.room.getRoom.invalidate({ roomId: code });
+    },
+    onError: (error) => setJoinError(error.message),
+  });
+  const autoJoinRef = useRef(autoJoin.mutate);
+  autoJoinRef.current = autoJoin.mutate;
+
+  useEffect(() => {
+    setJoined(false);
+    setJoinError("");
+    setActionError("");
+    completedRef.current = null;
+    if (code.length !== 6) {
+      setJoinError("Room codes are six characters, like K7M2QX.");
+      return;
+    }
+    autoJoinRef.current({ roomId: code });
+  }, [code]);
+
+  const roomQuery = api.room.getRoom.useQuery(
+    { roomId: code },
+    {
+      enabled: joined && code.length === 6,
+      refetchInterval: 1500,
+      retry: false,
+    },
+  );
+
+  const completeTimer = api.room.completeTimer.useMutation({
+    onSuccess: (result) => {
+      if (result.completed) {
+        void utils.room.getRoom.invalidate({ roomId: code });
+      }
+    },
+    onError: () => {
+      completedRef.current = null;
+    },
+  });
+
+  const deleteRoom = api.room.deleteRoom.useMutation({
+    onSuccess: () => {
+      void utils.room.getUserRooms.invalidate();
+      router.push("/dashboard");
+    },
+    onError: (error) => setActionError(error.message),
+  });
+
+  const leaveRoom = api.room.removeMember.useMutation({
+    onSuccess: () => {
+      void utils.room.getUserRooms.invalidate();
+      router.push("/dashboard");
+    },
+    onError: (error) => setActionError(error.message),
+  });
+
+  const room = roomQuery.error ? undefined : roomQuery.data;
   const timer = room?.timer;
   const ownStatus: FocusStatus = timer?.running
     ? timer.mode === "focus"
@@ -73,27 +131,19 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
       : "break"
     : "standby";
 
-  const { peers, tabId } = usePresence(room?.id ?? null, profile ?? null, ownStatus);
-  const onlineCount = profile ? 1 + peers.length : 0;
-
-  /* Auto-join when arriving through an invite link. */
-  useEffect(() => {
-    if (!profile || !room) return;
-    if (!room.members.some((member) => member.id === profile.id)) {
-      joinRoomByCode(profile, room.id);
-    }
-  }, [profile, room]);
+  const { peers } = usePresence(room?.id ?? null, profile, ownStatus);
+  const onlineCount = 1 + peers.length;
 
   /* Complete the shared timer as soon as it reaches zero. */
   useEffect(() => {
-    if (!room || !profile || now === null) return;
+    if (!room || now === null) return;
     const clock = room.timer;
     if (!clock.running || !clock.endsAt || now < clock.endsAt) return;
     if (completedRef.current === clock.endsAt) return;
     completedRef.current = clock.endsAt;
-    completeTimer(room.id, clock.endsAt, { id: profile.id, name: profile.name });
+    completeTimer.mutate({ roomId: room.id, expectedEndsAt: clock.endsAt });
     if (soundOn) playChime();
-  }, [room, profile, now, soundOn]);
+  }, [room, now, soundOn, completeTimer]);
 
   useEffect(() => {
     if (!room) return;
@@ -129,49 +179,86 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
   }
 
   function handleRemoveRoom() {
-    if (!room || !profile) return;
+    if (!room) return;
     const isOwner = room.createdBy === profile.id;
     const message = isOwner
-      ? `Delete “${room.name}”? Its tasks, messages, notes, and focus log will be removed from this browser.`
-      : `Leave “${room.name}”? You can rejoin later with its room code if it still exists on this device.`;
+      ? `Delete “${room.name}”? Its messages, tasks, notes, and focus log will be removed for everyone.`
+      : `Leave “${room.name}”? You can rejoin later with its room code if it still exists.`;
     if (!window.confirm(message)) return;
-    if (isOwner) deleteRoom(room.id);
-    else leaveRoom(room.id, profile.id);
-    router.push("/dashboard");
+    if (isOwner) deleteRoom.mutate({ roomId: room.id });
+    else leaveRoom.mutate({ roomId: room.id, userId: "self" });
   }
 
-  if (profile === undefined) {
-    return (
-      <>
-        <AppNav profile={undefined} />
-        <main className="dash">
-          <div className="dash-loading" role="status">
-            <span className="live-dot" aria-hidden="true" />
-            <span className="micro">Opening the room…</span>
-          </div>
-        </main>
-      </>
-    );
-  }
-
-  if (profile === null) return <Onboarding roomContext />;
+  const errorMessage =
+    joinError || autoJoin.error?.message || roomQuery.error?.message || "";
 
   if (!room) {
+    if (!errorMessage) {
+      return (
+        <>
+          <header className="room-bar">
+            <div className="room-bar-inner">
+              <div className="room-bar-left">
+                <Link className="nav-brand" href="/">
+                  Study Room
+                </Link>
+                <span className="room-bar-sep" aria-hidden="true">
+                  /
+                </span>
+                <Link className="room-bar-crumb" href="/dashboard">
+                  Mission Control
+                </Link>
+              </div>
+              <div className="room-bar-right">
+                <ThemeToggle />
+                <ProfileMenu profile={profile} />
+              </div>
+            </div>
+          </header>
+          <main className="dash">
+            <div className="dash-loading" role="status">
+              <span className="live-dot" aria-hidden="true" />
+              <span className="micro">Opening the room…</span>
+            </div>
+          </main>
+        </>
+      );
+    }
+
     return (
       <>
-        <AppNav profile={profile} />
+        <header className="room-bar">
+          <div className="room-bar-inner">
+            <div className="room-bar-left">
+              <Link className="nav-brand" href="/">
+                Study Room
+              </Link>
+              <span className="room-bar-sep" aria-hidden="true">
+                /
+              </span>
+              <Link className="room-bar-crumb" href="/dashboard">
+                Mission Control
+              </Link>
+            </div>
+            <div className="room-bar-right">
+              <ThemeToggle />
+              <ProfileMenu profile={profile} />
+            </div>
+          </div>
+        </header>
         <main className="room-missing" id="top">
           <h1 className="display-xxl">Room not found.</h1>
           <p className="lead">
             {code.length === 6 ? (
               <>
-                No room matches <strong>{code}</strong> in this browser. Rooms are
-                local-first, so they only exist on the device that created them.
+                No room matches <strong>{code}</strong>. Check the code, or ask the
+                host for a fresh invite link.
               </>
             ) : (
               "That room code doesn’t look right. Room codes are six characters, like K7M2QX."
             )}
           </p>
+          {errorMessage && <p className="micro">{errorMessage}</p>}
           <div className="room-missing-actions">
             <Link className="btn-ghost" href="/dashboard">
               Back to mission control
@@ -266,6 +353,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
               <button
                 className="icon-btn"
                 type="button"
+                disabled={deleteRoom.isPending || leaveRoom.isPending}
                 onClick={handleRemoveRoom}
                 aria-label={isOwner ? `Delete ${room.name}` : `Leave ${room.name}`}
                 title={isOwner ? "Delete room" : "Leave room"}
@@ -275,6 +363,12 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
             </div>
           </div>
         </header>
+
+        {actionError && (
+          <p className="form-error" role="alert">
+            {actionError}
+          </p>
+        )}
 
         <div className="room-layout">
           <div className="col-main">
@@ -291,6 +385,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
               onlineCount={onlineCount}
             />
             <SchedulePanel room={room} profile={profile} now={now} />
+            <GoogleAgendaPanel />
           </div>
         </div>
       </main>

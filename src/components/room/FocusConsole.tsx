@@ -3,17 +3,9 @@
 import { useEffect, useState } from "react";
 import { formatMinutes, formatTimer } from "~/lib/format";
 import { focusMinutesToday } from "~/lib/stats";
-import {
-  pauseTimer,
-  resetTimer,
-  selectTimerMode,
-  setSoundEnabled,
-  skipTimer,
-  startTimer,
-  updateDurations,
-  useSoundEnabled,
-} from "~/lib/store";
+import { setSoundEnabled, useSoundEnabled } from "~/lib/sound-store";
 import type { Profile, Room, TimerMode } from "~/lib/types";
+import { api } from "~/trpc/react";
 import { PauseIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "~/components/Icons";
 
 const MODE_LABEL: Record<TimerMode, string> = {
@@ -51,6 +43,15 @@ export function FocusConsole({
 }) {
   const timer = room.timer;
   const soundOn = useSoundEnabled();
+  const utils = api.useUtils();
+  const [actionError, setActionError] = useState("");
+  const timerMutation = api.room.updateTimer.useMutation({
+    onSuccess: () => {
+      setActionError("");
+      void utils.room.getRoom.invalidate({ roomId: room.id });
+    },
+    onError: (error) => setActionError(error.message),
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draft, setDraft] = useState({
     focus: String(timer.durations.focus),
@@ -96,12 +97,24 @@ export function FocusConsole({
     setSettingsOpen(true);
   }
 
+  function runTimer(
+    input:
+      | { action: "start" | "pause" | "reset" | "skip" }
+      | { action: "mode"; mode: TimerMode }
+      | { action: "durations"; durations: { focus: number; short: number; long: number } },
+  ) {
+    timerMutation.mutate({ roomId: room.id, ...input });
+  }
+
   function saveSettings(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    updateDurations(room.id, {
-      focus: Number(draft.focus),
-      short: Number(draft.short),
-      long: Number(draft.long),
+    runTimer({
+      action: "durations",
+      durations: {
+        focus: Number(draft.focus),
+        short: Number(draft.short),
+        long: Number(draft.long),
+      },
     });
     setSettingsOpen(false);
   }
@@ -121,7 +134,8 @@ export function FocusConsole({
               className={`mode-tab ${timer.mode === mode ? "active" : ""}`}
               type="button"
               aria-pressed={timer.mode === mode}
-              onClick={() => selectTimerMode(room.id, mode)}
+              disabled={timerMutation.isPending}
+              onClick={() => runTimer({ action: "mode", mode })}
             >
               {mode === "focus" ? "Focus" : mode === "short" ? "Short" : "Long"}{" "}
               <span>{String(timer.durations[mode]).padStart(2, "0")}</span>
@@ -199,12 +213,19 @@ export function FocusConsole({
             </span>
           </div>
 
+          {actionError && (
+            <p className="form-error" role="alert">
+              {actionError}
+            </p>
+          )}
+
           <div className="timer-actions">
             {timer.running ? (
               <button
                 className="btn-solid timer-main-btn"
                 type="button"
-                onClick={() => pauseTimer(room.id)}
+                disabled={timerMutation.isPending}
+                onClick={() => runTimer({ action: "pause" })}
               >
                 <PauseIcon /> Pause
               </button>
@@ -212,7 +233,8 @@ export function FocusConsole({
               <button
                 className="btn-solid timer-main-btn"
                 type="button"
-                onClick={() => startTimer(room.id, profile)}
+                disabled={timerMutation.isPending}
+                onClick={() => runTimer({ action: "start" })}
               >
                 <PlayIcon /> {timer.mode === "focus" ? "Start focus" : "Start break"}
               </button>
@@ -220,14 +242,16 @@ export function FocusConsole({
             <button
               className="btn-ghost timer-sec-btn"
               type="button"
-              onClick={() => resetTimer(room.id)}
+              disabled={timerMutation.isPending}
+              onClick={() => runTimer({ action: "reset" })}
             >
               Reset
             </button>
             <button
               className="btn-ghost timer-sec-btn"
               type="button"
-              onClick={() => skipTimer(room.id)}
+              disabled={timerMutation.isPending}
+              onClick={() => runTimer({ action: "skip" })}
             >
               Skip
             </button>

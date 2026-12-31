@@ -10,6 +10,7 @@ export function SiteFooter() {
         <nav className="footer-links" aria-label="Footer">
           <Link href="/">Home</Link>
           <Link href="/dashboard">Mission Control</Link>
+          <Link href="/contact">Contact</Link>
           <a href="https://kevinzheng.fyi" target="_blank" rel="noopener noreferrer">
             Portfolio
           </a>

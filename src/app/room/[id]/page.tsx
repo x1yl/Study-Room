@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { RoomWorkspace } from "~/components/room/RoomWorkspace";
+import { profileFromUser } from "~/lib/profile";
+import { auth } from "~/server/auth";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Study Room",
-  description: "A focused study room with a shared timer, task manifest, schedule, notes, and comms.",
+  description:
+    "A focused study room with a shared timer, task manifest, schedule, notes, and comms.",
 };
 
 export default async function RoomPage({
@@ -18,5 +24,16 @@ export default async function RoomPage({
   } catch {
     // Keep the raw segment if it is not valid percent-encoding.
   }
-  return <RoomWorkspace roomId={decoded.toUpperCase()} />;
+
+  const session = await auth();
+  if (!session?.user) {
+    redirect(`/auth/signin?callbackUrl=${encodeURIComponent(`/room/${decoded}`)}`);
+  }
+
+  return (
+    <RoomWorkspace
+      roomId={decoded.toUpperCase()}
+      profile={profileFromUser(session.user)}
+    />
+  );
 }

@@ -3,14 +3,13 @@
 import { useState } from "react";
 import { CheckIcon, PlusIcon, TrashIcon } from "~/components/Icons";
 import { formatDueDate, formatEventDateKey, toDateKey } from "~/lib/format";
-import {
-  addTask,
-  clearCompletedTasks,
-  deleteTask,
-  toggleTask,
-} from "~/lib/store";
 import { taskProgress } from "~/lib/stats";
 import type { Profile, Room, Task } from "~/lib/types";
+import { api } from "~/trpc/react";
+
+function newTaskId(): string {
+  return `task_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => {
@@ -30,18 +29,62 @@ export function TaskManifest({
 }) {
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [error, setError] = useState("");
+  const utils = api.useUtils();
+
+  const updateState = api.room.updateState.useMutation({
+    onSuccess: () => {
+      setError("");
+      void utils.room.getRoom.invalidate({ roomId: room.id });
+    },
+    onError: (mutationError) => setError(mutationError.message),
+  });
 
   const todayKey = now ? toDateKey(new Date(now)) : "";
   const tasks = sortTasks(room.tasks);
   const progress = taskProgress(room);
   const completed = room.tasks.filter((task) => task.done).length;
 
+  function updateTasks(next: Task[], onSuccess?: () => void) {
+    updateState.mutate({ roomId: room.id, tasks: next }, { onSuccess });
+  }
+
   function submitTask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title.trim()) return;
-    addTask(room.id, profile, title, dueDate || null);
-    setTitle("");
-    setDueDate("");
+    const cleaned = title.trim();
+    if (!cleaned) return;
+    const task: Task = {
+      id: newTaskId(),
+      title: cleaned.slice(0, 140),
+      done: false,
+      createdAt: Date.now(),
+      completedAt: null,
+      dueDate: dueDate && /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null,
+      createdBy: profile.id,
+      createdByName: profile.name,
+    };
+    updateTasks([...room.tasks, task], () => {
+      setTitle("");
+      setDueDate("");
+    });
+  }
+
+  function handleToggle(taskId: string) {
+    updateTasks(
+      room.tasks.map((task) => {
+        if (task.id !== taskId) return task;
+        const done = !task.done;
+        return { ...task, done, completedAt: done ? Date.now() : null };
+      }),
+    );
+  }
+
+  function handleDelete(taskId: string) {
+    updateTasks(room.tasks.filter((task) => task.id !== taskId));
+  }
+
+  function handleClearCompleted() {
+    updateTasks(room.tasks.filter((task) => !task.done));
   }
 
   return (
@@ -92,10 +135,20 @@ export function TaskManifest({
           min={todayKey || undefined}
           onChange={(event) => setDueDate(event.target.value)}
         />
-        <button className="btn-solid btn-sm task-add" type="submit" disabled={!title.trim()}>
+        <button
+          className="btn-solid btn-sm task-add"
+          type="submit"
+          disabled={!title.trim() || updateState.isPending}
+        >
           <PlusIcon /> Add
         </button>
       </form>
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {tasks.length === 0 ? (
         <div className="task-empty">
@@ -121,7 +174,8 @@ export function TaskManifest({
                   role="checkbox"
                   aria-checked={task.done}
                   aria-label={task.done ? `Mark “${task.title}” as not done` : `Mark “${task.title}” as done`}
-                  onClick={() => toggleTask(room.id, task.id)}
+                  disabled={updateState.isPending}
+                  onClick={() => handleToggle(task.id)}
                 >
                   {task.done && <CheckIcon size={13} />}
                 </button>
@@ -142,7 +196,8 @@ export function TaskManifest({
                   type="button"
                   aria-label={`Delete “${task.title}”`}
                   title="Delete task"
-                  onClick={() => deleteTask(room.id, task.id)}
+                  disabled={updateState.isPending}
+                  onClick={() => handleDelete(task.id)}
                 >
                   <TrashIcon />
                 </button>
@@ -153,12 +208,13 @@ export function TaskManifest({
       )}
 
       <div className="task-foot">
-        <span className="micro">Shared instantaneously across every tab in this room</span>
+        <span className="micro">Shared with everyone in this room</span>
         {completed > 0 && (
           <button
             className="text-link"
             type="button"
-            onClick={() => clearCompletedTasks(room.id)}
+            disabled={updateState.isPending}
+            onClick={handleClearCompleted}
           >
             Clear completed ({completed})
           </button>

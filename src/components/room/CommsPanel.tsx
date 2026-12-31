@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SendIcon } from "~/components/Icons";
+import { SendIcon, TrashIcon } from "~/components/Icons";
 import { formatTime, initials } from "~/lib/format";
-import { sendMessage } from "~/lib/store";
 import type { FocusStatus, Peer, Profile, Room } from "~/lib/types";
+import { api } from "~/trpc/react";
 
 const QUICK_MESSAGES = ["Starting now", "On a break", "Need help?"];
 
@@ -29,8 +29,37 @@ export function CommsPanel({
   onlineCount: number;
 }) {
   const [text, setText] = useState("");
+  const [memberName, setMemberName] = useState("");
+  const [error, setError] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const messageCount = room.messages.length;
+  const utils = api.useUtils();
+  const isOwner = room.createdBy === profile.id;
+
+  const sendMessage = api.room.sendMessage.useMutation({
+    onSuccess: () => {
+      setError("");
+      void utils.room.getRoom.invalidate({ roomId: room.id });
+    },
+    onError: (mutationError) => setError(mutationError.message),
+  });
+
+  const addMember = api.room.addMember.useMutation({
+    onSuccess: () => {
+      setError("");
+      setMemberName("");
+      void utils.room.getRoom.invalidate({ roomId: room.id });
+    },
+    onError: (mutationError) => setError(mutationError.message),
+  });
+
+  const removeMember = api.room.removeMember.useMutation({
+    onSuccess: () => {
+      setError("");
+      void utils.room.getRoom.invalidate({ roomId: room.id });
+    },
+    onError: (mutationError) => setError(mutationError.message),
+  });
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -50,13 +79,26 @@ export function CommsPanel({
 
   function submitMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!text.trim()) return;
-    sendMessage(room.id, profile, text);
+    const cleaned = text.trim();
+    if (!cleaned) return;
+    sendMessage.mutate({ roomId: room.id, content: cleaned });
     setText("");
   }
 
   function quickSend(value: string) {
-    sendMessage(room.id, profile, value);
+    sendMessage.mutate({ roomId: room.id, content: value });
+  }
+
+  function submitMember(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const username = memberName.trim();
+    if (!username) return;
+    addMember.mutate({ roomId: room.id, username });
+  }
+
+  function handleRemoveMember(memberId: string, name: string) {
+    if (!window.confirm(`Remove ${name} from the room?`)) return;
+    removeMember.mutate({ roomId: room.id, userId: memberId });
   }
 
   return (
@@ -94,6 +136,18 @@ export function CommsPanel({
                   {member.role === "owner" ? "Host" : "Crew"}
                 </span>
               </div>
+              {isOwner && member.id !== room.createdBy && (
+                <button
+                  className="icon-btn crew-remove"
+                  type="button"
+                  disabled={removeMember.isPending}
+                  onClick={() => handleRemoveMember(member.id, member.name)}
+                  aria-label={`Remove ${member.name} from the room`}
+                  title="Remove member"
+                >
+                  <TrashIcon />
+                </button>
+              )}
               <span className={`crew-status status-${status}`}>
                 <i className="live-dot" aria-hidden="true" />
                 {STATUS_LABEL[status]}
@@ -102,6 +156,36 @@ export function CommsPanel({
           );
         })}
       </ul>
+
+      {isOwner && (
+        <form className="crew-add" onSubmit={submitMember}>
+          <label className="sr-only" htmlFor="crew-add-name">
+            Add member by display name
+          </label>
+          <input
+            id="crew-add-name"
+            className="crew-add-input"
+            value={memberName}
+            onChange={(event) => setMemberName(event.target.value)}
+            placeholder="Add member by display name…"
+            maxLength={64}
+            autoComplete="off"
+          />
+          <button
+            className="btn-ghost btn-ghost-sm"
+            type="submit"
+            disabled={!memberName.trim() || addMember.isPending}
+          >
+            {addMember.isPending ? "Adding…" : "Add"}
+          </button>
+        </form>
+      )}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div
         className="chat-scroll"
@@ -155,6 +239,7 @@ export function CommsPanel({
             key={quick}
             className="chip quick-chip"
             type="button"
+            disabled={sendMessage.isPending}
             onClick={() => quickSend(quick)}
           >
             {quick}
@@ -175,7 +260,11 @@ export function CommsPanel({
           maxLength={500}
           autoComplete="off"
         />
-        <button className="btn-solid btn-sm chat-send" type="submit" disabled={!text.trim()}>
+        <button
+          className="btn-solid btn-sm chat-send"
+          type="submit"
+          disabled={!text.trim() || sendMessage.isPending}
+        >
           <SendIcon /> Send
         </button>
       </form>

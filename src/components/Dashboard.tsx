@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   firstName,
   formatClock,
@@ -10,20 +10,12 @@ import {
   formatRelativeTime,
   getGreeting,
 } from "~/lib/format";
+import { normalizeRoomCode } from "~/lib/room-code";
 import { computeOverview, focusMinutesToday, taskProgress } from "~/lib/stats";
-import {
-  createRoom,
-  deleteRoom,
-  ensureSampleRoom,
-  joinRoomByCode,
-  leaveRoom,
-  normalizeRoomCode,
-  useProfile,
-  useRooms,
-} from "~/lib/store";
+import type { Profile } from "~/lib/types";
 import { useNow } from "~/lib/useNow";
+import { api } from "~/trpc/react";
 import { AppNav } from "./AppNav";
-import { Onboarding } from "./Onboarding";
 import { SiteFooter } from "./SiteFooter";
 
 const SUBJECTS = [
@@ -54,30 +46,60 @@ function TrashIcon() {
   );
 }
 
-export function Dashboard() {
-  const profile = useProfile();
-  const rooms = useRooms();
+export function Dashboard({ profile }: { profile: Profile }) {
   const router = useRouter();
   const now = useNow(1000);
+  const utils = api.useUtils();
+
+  const roomsQuery = api.room.getUserRooms.useQuery(undefined, {
+    refetchInterval: 5000,
+  });
+  const visibleRooms = useMemo(() => roomsQuery.data ?? [], [roomsQuery.data]);
 
   const [createName, setCreateName] = useState("");
   const [createSubject, setCreateSubject] = useState("General");
   const [createGoal, setCreateGoal] = useState("");
   const [createError, setCreateError] = useState("");
-
   const [joinCode, setJoinCode] = useState("");
   const [joinError, setJoinError] = useState("");
+  const [roomError, setRoomError] = useState("");
 
-  useEffect(() => {
-    ensureSampleRoom(profile);
-  }, [profile]);
+  const createRoom = api.room.create.useMutation({
+    onSuccess: (room) => {
+      setCreateError("");
+      setCreateName("");
+      setCreateGoal("");
+      void utils.room.getUserRooms.invalidate();
+      router.push(`/room/${room.id}`);
+    },
+    onError: (error) => setCreateError(error.message),
+  });
 
-  const visibleRooms = useMemo(() => {
-    if (!profile) return [];
-    return Object.values(rooms)
-      .filter((room) => room.members.some((member) => member.id === profile.id))
-      .sort((a, b) => b.lastActivityAt - a.lastActivityAt);
-  }, [rooms, profile]);
+  const joinRoom = api.room.join.useMutation({
+    onSuccess: (room) => {
+      setJoinError("");
+      setJoinCode("");
+      void utils.room.getUserRooms.invalidate();
+      router.push(`/room/${room.id}`);
+    },
+    onError: (error) => setJoinError(error.message),
+  });
+
+  const deleteRoom = api.room.deleteRoom.useMutation({
+    onSuccess: () => {
+      setRoomError("");
+      void utils.room.getUserRooms.invalidate();
+    },
+    onError: (error) => setRoomError(error.message),
+  });
+
+  const leaveRoom = api.room.removeMember.useMutation({
+    onSuccess: () => {
+      setRoomError("");
+      void utils.room.getUserRooms.invalidate();
+    },
+    onError: (error) => setRoomError(error.message),
+  });
 
   const clockNow = now ?? 0;
   const overview = useMemo(
@@ -87,69 +109,44 @@ export function Dashboard() {
 
   function handleCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!profile) return;
     if (!createName.trim()) {
       setCreateError("Give the room a name first.");
       return;
     }
-    const room = createRoom(profile, {
+    setCreateError("");
+    createRoom.mutate({
       name: createName,
       subject: createSubject,
       goal: createGoal,
     });
-    if (!room) {
-      setCreateError("Could not create that room. Check your browser storage and try again.");
-      return;
-    }
-    setCreateError("");
-    router.push(`/room/${room.id}`);
   }
 
   function handleJoin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!profile) return;
     const code = normalizeRoomCode(joinCode);
     if (code.length !== 6) {
       setJoinError("Room codes are six characters, like K7M2QX.");
       return;
     }
-    const room = joinRoomByCode(profile, code);
-    if (!room) {
-      setJoinError("No room found for that code on this device.");
-      return;
-    }
     setJoinError("");
-    router.push(`/room/${room.id}`);
+    joinRoom.mutate({ roomId: code });
   }
 
   function handleRemove(roomId: string, roomName: string, isOwner: boolean) {
     const message = isOwner
-      ? `Delete “${roomName}”? Its tasks, messages, notes, and focus log will be removed from this browser.`
-      : `Leave “${roomName}”? You can rejoin later with its room code if it still exists on this device.`;
+      ? `Delete “${roomName}”? Its messages, tasks, notes, and focus log will be removed for everyone.`
+      : `Leave “${roomName}”? You can rejoin later with its room code if it still exists.`;
     if (!window.confirm(message)) return;
-    if (isOwner) deleteRoom(roomId);
-    else if (profile) leaveRoom(roomId, profile.id);
+    if (isOwner) deleteRoom.mutate({ roomId });
+    else leaveRoom.mutate({ roomId, userId: "self" });
   }
-
-  if (profile === undefined) {
-    return (
-      <>
-        <AppNav profile={undefined} />
-        <main className="dash">
-          <div className="dash-loading" role="status">
-            <span className="live-dot" aria-hidden="true" />
-            <span className="micro">Loading mission control…</span>
-          </div>
-        </main>
-      </>
-    );
-  }
-
-  if (profile === null) return <Onboarding />;
 
   const greeting = now
     ? `${getGreeting(new Date(now).getHours())}, ${firstName(profile.name)}.`
     : `Welcome back, ${firstName(profile.name)}.`;
+
+  const actionPending = createRoom.isPending || joinRoom.isPending;
+  const removePending = deleteRoom.isPending || leaveRoom.isPending;
 
   return (
     <>
@@ -160,14 +157,15 @@ export function Dashboard() {
             <h1 className="display-xxl">{greeting}</h1>
             <p className="lead dash-lead">
               Pick a room, set a focus cycle, and let the shared clock do the remembering.
-              Everything here lives in this browser — no account, no cloud.
+              Rooms sync across every member and device, with Google Calendar and Tasks
+              feeding the schedule.
             </p>
           </div>
           <div className="dash-clock" aria-label="Local time">
             <span className="micro">Local time</span>
             <strong>{now ? formatClock(now) : "--:--:-- --"}</strong>
             <span className="dash-clock-foot">
-              <i className="live-dot" aria-hidden="true" /> System ready
+              <i className="live-dot" aria-hidden="true" /> Synced
             </span>
           </div>
         </header>
@@ -213,8 +211,8 @@ export function Dashboard() {
               </h2>
             </div>
             <p className="band-lead">
-              Rooms live in this browser. Open one in a second tab to see the shared clock,
-              chat, tasks, and notes stay in sync live.
+              Rooms are shared with everyone you invite. Open one to see the shared clock,
+              chat, tasks, and notes update live across tabs and devices.
             </p>
           </div>
 
@@ -269,8 +267,13 @@ export function Dashboard() {
                 </p>
               )}
               <div className="action-foot">
-                <button className="btn-solid" type="submit" disabled={!createName.trim()}>
-                  Create room <span aria-hidden="true">→</span>
+                <button
+                  className="btn-solid"
+                  type="submit"
+                  disabled={!createName.trim() || actionPending}
+                >
+                  {createRoom.isPending ? "Creating…" : "Create room"}{" "}
+                  {!createRoom.isPending && <span aria-hidden="true">→</span>}
                 </button>
               </div>
             </form>
@@ -297,8 +300,8 @@ export function Dashboard() {
                 />
               </label>
               <p className="field-hint">
-                Rooms are local-first, so a code finds rooms saved in this browser. On
-                another device, create a room with the same code or restore a backup.
+                Paste an invite link or six-character room code. Rooms live on the server,
+                so a code works from any device once you’re signed in.
               </p>
               {joinError && (
                 <p className="form-error" role="alert">
@@ -306,14 +309,42 @@ export function Dashboard() {
                 </p>
               )}
               <div className="action-foot">
-                <button className="btn-ghost" type="submit" disabled={!joinCode.trim()}>
-                  Join room <span aria-hidden="true">→</span>
+                <button
+                  className="btn-ghost"
+                  type="submit"
+                  disabled={!joinCode.trim() || actionPending}
+                >
+                  {joinRoom.isPending ? "Joining…" : "Join room"}{" "}
+                  {!joinRoom.isPending && <span aria-hidden="true">→</span>}
                 </button>
               </div>
             </form>
           </div>
 
-          {visibleRooms.length === 0 ? (
+          {roomError && (
+            <p className="form-error" role="alert">
+              {roomError}
+            </p>
+          )}
+
+          {roomsQuery.isLoading ? (
+            <div className="dash-loading" role="status">
+              <span className="live-dot" aria-hidden="true" />
+              <span className="micro">Loading rooms…</span>
+            </div>
+          ) : roomsQuery.isError ? (
+            <div className="room-empty">
+              <h3 className="display-md">Could not load rooms.</h3>
+              <p>{roomsQuery.error.message}</p>
+              <button
+                className="btn-ghost btn-ghost-sm"
+                type="button"
+                onClick={() => void roomsQuery.refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          ) : visibleRooms.length === 0 ? (
             <div className="room-empty">
               <h3 className="display-md">No rooms on the pad.</h3>
               <p>
@@ -343,9 +374,7 @@ export function Dashboard() {
                       {room.goal || "No objective set yet — write one in the room notes."}
                     </p>
                     <div className="room-card-meta">
-                      <span>
-                        {room.members.length} crew
-                      </span>
+                      <span>{room.members.length} crew</span>
                       <span aria-hidden="true">·</span>
                       <span>
                         Active{" "}
@@ -376,6 +405,7 @@ export function Dashboard() {
                         <button
                           className="icon-btn room-delete"
                           type="button"
+                          disabled={removePending}
                           onClick={() => handleRemove(room.id, room.name, isOwner)}
                           aria-label={isOwner ? `Delete ${room.name}` : `Leave ${room.name}`}
                           title={isOwner ? "Delete room" : "Leave room"}

@@ -1,19 +1,38 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { initials } from "~/lib/format";
-import { exportData, importData, resetAllData, saveProfile } from "~/lib/store";
 import type { Profile } from "~/lib/types";
+import { api } from "~/trpc/react";
 
 export function ProfileMenu({ profile }: { profile: Profile }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState(profile.name);
   const [notice, setNotice] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const noticeTimer = useRef<number | null>(null);
+
+  const updateName = api.user.updateName.useMutation({
+    onSuccess: () => {
+      setEditOpen(false);
+      setOpen(false);
+      setNotice("Display name updated.");
+      router.refresh();
+    },
+    onError: (error) => setNotice(error.message),
+  });
+
+  const deleteAccount = api.user.deleteAccount.useMutation({
+    onSuccess: () => {
+      void signOut({ callbackUrl: "/" });
+    },
+    onError: (error) => setNotice(error.message),
+  });
 
   useEffect(() => {
     setName(profile.name);
@@ -50,61 +69,27 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
     [],
   );
 
-  function flash(message: string) {
-    setNotice(message);
+  useEffect(() => {
+    if (!notice) return;
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(null), 3200);
-  }
+    return undefined;
+  }, [notice]);
 
-  function handleExport() {
-    const blob = new Blob([exportData()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `study-room-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-    setOpen(false);
-    flash("Backup downloaded.");
-  }
-
-  async function handleImportFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const result = importData(text);
-      if (!result.ok) {
-        flash(result.error ?? "Import failed.");
-        return;
-      }
-      setOpen(false);
-      window.location.reload();
-    } catch {
-      flash("Could not read that backup file.");
-    }
-  }
-
-  function handleReset() {
+  function handleDeleteAccount() {
     const confirmed = window.confirm(
-      "Reset all Study Room data on this device? Every room, message, task, and your callsign will be removed.",
+      "Delete your Study Room account? Rooms you host and every message you sent will be permanently removed.",
     );
     if (!confirmed) return;
-    resetAllData();
-    window.location.href = "/";
+    setOpen(false);
+    deleteAccount.mutate();
   }
 
   function submitRename(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-    saveProfile(trimmed);
-    setEditOpen(false);
-    setOpen(false);
-    flash("Callsign updated.");
+    updateName.mutate({ name: trimmed });
   }
 
   return (
@@ -122,14 +107,14 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
       </button>
 
       {open && (
-        <div className="profile-menu" role="menu" aria-label="Profile and data">
+        <div className="profile-menu" role="menu" aria-label="Profile and settings">
           <div className="profile-menu-head">
             <span className="profile-menu-avatar" aria-hidden="true">
               {initials(profile.name)}
             </span>
             <div>
               <strong>{profile.name}</strong>
-              <span>Local profile · no account</span>
+              <span>{profile.email ? profile.email : "Signed in"}</span>
             </div>
           </div>
           <button
@@ -142,42 +127,30 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
               setEditOpen(true);
             }}
           >
-            Edit callsign
+            Edit display name
           </button>
           <button
             className="profile-menu-item"
             type="button"
             role="menuitem"
-            onClick={handleExport}
+            onClick={() => {
+              setOpen(false);
+              void signOut({ callbackUrl: "/" });
+            }}
           >
-            Download backup
-          </button>
-          <button
-            className="profile-menu-item"
-            type="button"
-            role="menuitem"
-            onClick={() => fileRef.current?.click()}
-          >
-            Restore backup
+            Sign out
           </button>
           <button
             className="profile-menu-item danger"
             type="button"
             role="menuitem"
-            onClick={handleReset}
+            disabled={deleteAccount.isPending}
+            onClick={handleDeleteAccount}
           >
-            Reset local data
+            {deleteAccount.isPending ? "Deleting account…" : "Delete account"}
           </button>
         </div>
       )}
-
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={(event) => void handleImportFile(event)}
-      />
 
       {editOpen && (
         <div
@@ -194,10 +167,10 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
             aria-labelledby="rename-title"
           >
             <h2 id="rename-title" className="modal-title">
-              Edit callsign
+              Edit display name
             </h2>
             <p className="modal-copy">
-              This name appears on your rooms and messages. It never leaves this browser.
+              This name appears on the rooms you host and the messages you send.
             </p>
             <form className="modal-form" onSubmit={submitRename}>
               <label className="field" htmlFor="rename-input">
@@ -220,8 +193,12 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
                 >
                   Cancel
                 </button>
-                <button className="btn-solid btn-sm" type="submit" disabled={!name.trim()}>
-                  Save callsign
+                <button
+                  className="btn-solid btn-sm"
+                  type="submit"
+                  disabled={!name.trim() || updateName.isPending}
+                >
+                  {updateName.isPending ? "Saving…" : "Save name"}
                 </button>
               </div>
             </form>
