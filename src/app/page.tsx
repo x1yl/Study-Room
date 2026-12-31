@@ -214,28 +214,25 @@ export default function HomePage() {
             </p>
           </div>
         </section>
+        <section className="cta-band" aria-labelledby="cta-title">
+          <HeroSky variant="cta" />
+          <div className="cta-content">
+            <p className="eyebrow">Mission control is open</p>
+            <h2 id="cta-title" className="display-xxl">
+              The room is open.
+            </h2>
+            <p className="lead">
+              Bring a task list and a deadline. Study Room brings the clock, the crew,
+              and the quiet.
+            </p>
+            <Link className="btn-ghost" href="/dashboard">
+              Enter mission control
+            </Link>
+          </div>
+        </section>
       </main>
 
-      <SiteFooter
-        cta={
-          <section className="cta-band footer-cta" aria-labelledby="cta-title">
-            <HeroSky variant="cta" />
-            <div className="cta-content">
-              <p className="eyebrow">Mission control is open</p>
-              <h2 id="cta-title" className="display-xxl">
-                The room is open.
-              </h2>
-              <p className="lead">
-                Bring a task list and a deadline. Study Room brings the clock, the crew,
-                and the quiet.
-              </p>
-              <Link className="btn-ghost" href="/dashboard">
-                Enter mission control
-              </Link>
-            </div>
-          </section>
-        }
-      />
+      <SiteFooter />
     </>
   );
 }
