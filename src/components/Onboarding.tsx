@@ -25,7 +25,6 @@ export function Onboarding({ roomContext = false }: { roomContext?: boolean }) {
         <span className="onboard-dot" />
       </div>
       <div className="onboard-inner">
-        <p className="eyebrow">Crew check-in · First entry</p>
         <h1 id="onboard-title" className="onboard-title">
           What should we call you?
         </h1>

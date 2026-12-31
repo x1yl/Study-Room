@@ -48,7 +48,6 @@ export function TaskManifest({
     <section className="panel task-panel" aria-labelledby="tasks-heading">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">02 / Task manifest</p>
           <h2 id="tasks-heading" className="panel-title display-md">
             What counts today.
           </h2>

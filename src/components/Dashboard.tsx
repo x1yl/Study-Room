@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   firstName,
   formatClock,
-  formatDayEyebrow,
   formatMinutes,
   formatRelativeTime,
   getGreeting,
@@ -158,9 +157,6 @@ export function Dashboard() {
       <main className="dash" id="top">
         <header className="dash-hero">
           <div className="dash-hero-main">
-            <p className="eyebrow">
-              Mission control · {now ? formatDayEyebrow(now) : "Standing by"}
-            </p>
             <h1 className="display-xxl">{greeting}</h1>
             <p className="lead dash-lead">
               Pick a room, set a focus cycle, and let the shared clock do the remembering.
@@ -212,7 +208,6 @@ export function Dashboard() {
         <section className="dash-section" id="rooms" aria-labelledby="rooms-title">
           <div className="band-head">
             <div>
-              <p className="eyebrow">Hangar / Active rooms</p>
               <h2 id="rooms-title" className="display-lg">
                 Your rooms
               </h2>
@@ -226,7 +221,7 @@ export function Dashboard() {
           <div className="dash-actions">
             <form className="action-panel" onSubmit={handleCreate}>
               <div className="action-panel-head">
-                <span className="eyebrow">01 / Start a room</span>
+                <h3 className="action-panel-title">Start a room</h3>
                 <span className="micro">Takes ~15 seconds</span>
               </div>
               <div className="action-fields">
@@ -282,7 +277,7 @@ export function Dashboard() {
 
             <form className="action-panel" onSubmit={handleJoin}>
               <div className="action-panel-head">
-                <span className="eyebrow">02 / Join with a code</span>
+                <h3 className="action-panel-title">Join with a code</h3>
                 <span className="micro">Six characters</span>
               </div>
               <label className="field">
@@ -320,7 +315,6 @@ export function Dashboard() {
 
           {visibleRooms.length === 0 ? (
             <div className="room-empty">
-              <p className="eyebrow">Hangar empty</p>
               <h3 className="display-md">No rooms on the pad.</h3>
               <p>
                 Start one above with a name and an objective, or join an existing room by

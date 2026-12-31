@@ -193,7 +193,6 @@ export function ProfileMenu({ profile }: { profile: Profile }) {
             aria-modal="true"
             aria-labelledby="rename-title"
           >
-            <p className="eyebrow">Local profile</p>
             <h2 id="rename-title" className="modal-title">
               Edit callsign
             </h2>

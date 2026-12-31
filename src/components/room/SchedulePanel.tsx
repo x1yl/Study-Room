@@ -87,7 +87,6 @@ export function SchedulePanel({
     <section className="panel schedule-panel" aria-labelledby="schedule-heading">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">04 / Schedule</p>
           <h2 id="schedule-heading" className="panel-title display-md">
             Next seven days
           </h2>

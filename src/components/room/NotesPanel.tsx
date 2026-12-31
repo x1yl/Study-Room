@@ -30,7 +30,6 @@ export function NotesPanel({ room }: { room: Room }) {
     <section className="panel notes-panel" aria-labelledby="notes-heading">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">05 / Room notes</p>
           <h2 id="notes-heading" className="panel-title display-md">
             Scratchpad
           </h2>

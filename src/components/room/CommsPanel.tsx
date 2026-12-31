@@ -63,7 +63,6 @@ export function CommsPanel({
     <section className="panel comms-panel" aria-labelledby="comms-heading">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">03 / Crew comms</p>
           <h2 id="comms-heading" className="panel-title display-md">
             Room channel
           </h2>

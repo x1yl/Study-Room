@@ -161,7 +161,6 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
       <>
         <AppNav profile={profile} />
         <main className="room-missing" id="top">
-          <p className="eyebrow">404 / Signal lost</p>
           <h1 className="display-xxl">Room not found.</h1>
           <p className="lead">
             {code.length === 6 ? (
@@ -227,9 +226,6 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
       <main className="room-page" id="top">
         <header className="room-hero">
           <div className="room-hero-main">
-            <p className="eyebrow">
-              Room / {room.subject} / {room.id}
-            </p>
             <h1 className="display-xl room-title">{room.name}</h1>
             <p className="lead room-goal">
               {room.goal || "No objective set yet — add one to the room notes so everyone knows what today is for."}

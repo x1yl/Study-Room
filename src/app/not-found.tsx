@@ -3,7 +3,6 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="room-missing">
-      <p className="eyebrow">404 / Off course</p>
       <h1 className="display-xxl">Page not found.</h1>
       <p className="lead">
         This page isn’t part of the flight plan. Head back to mission control or return to

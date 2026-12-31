@@ -166,18 +166,6 @@ button {
   text-wrap: balance;
 }
 
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 2;
-  letter-spacing: 0.96px;
-  text-transform: uppercase;
-  color: var(--on-primary);
-  opacity: 0.84;
-}
-
 .micro {
   font-family: var(--font-body);
   font-size: 12px;
@@ -963,11 +951,11 @@ select option {
 }
 
 .showcase-copy h3 {
-  margin: 14px 0 18px;
+  margin: 0 0 18px;
   max-width: 15ch;
 }
 
-.showcase-copy > p:not(.eyebrow) {
+.showcase-copy > p {
   margin: 0;
   max-width: 46ch;
   font-size: 15.5px;
@@ -2046,7 +2034,7 @@ select option {
 }
 
 .dash-hero h1 {
-  margin: 14px 0 18px;
+  margin: 0 0 18px;
   max-width: 15ch;
 }
 
@@ -2176,6 +2164,16 @@ select option {
   gap: 10px 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--hairline-on-dark);
+}
+
+.action-panel-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 1.17px;
+  text-transform: uppercase;
 }
 
 .action-panel-head .micro {
@@ -2380,7 +2378,7 @@ select option {
 }
 
 .room-empty h3 {
-  margin: 4px 0 0;
+  margin: 0;
 }
 
 .room-empty p:last-child {
@@ -2484,7 +2482,7 @@ select option {
 }
 
 .room-title {
-  margin: 14px 0;
+  margin: 0 0 14px;
   max-width: 16ch;
   overflow-wrap: anywhere;
 }
@@ -2580,7 +2578,7 @@ select option {
 }
 
 .panel-title {
-  margin: 10px 0 0;
+  margin: 0;
 }
 
 .panel-head > .micro {

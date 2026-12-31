@@ -72,11 +72,6 @@ export function getGreeting(hour: number): string {
   return "Good evening";
 }
 
-export function formatDayEyebrow(timestamp: number): string {
-  const date = new Date(timestamp);
-  return `${WEEKDAYS[date.getDay()]} · ${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
-}
-
 export function formatClock(timestamp: number): string {
   const date = new Date(timestamp);
   let hours = date.getHours();

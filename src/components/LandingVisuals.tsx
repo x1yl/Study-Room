@@ -238,16 +238,12 @@ function ScheduleMock() {
 }
 
 export function Showcase({
-  index,
-  label,
   title,
   copy,
   points,
   visual,
   reverse = false,
 }: {
-  index: string;
-  label: string;
   title: string;
   copy: string;
   points: string[];
@@ -257,9 +253,6 @@ export function Showcase({
   return (
     <article className={`showcase ${reverse ? "reverse" : ""}`}>
       <div className="showcase-copy">
-        <p className="eyebrow">
-          {index} / {label}
-        </p>
         <h3 className="display-lg">{title}</h3>
         <p>{copy}</p>
         <ul className="showcase-points">

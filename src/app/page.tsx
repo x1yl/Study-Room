@@ -43,7 +43,6 @@ export default function HomePage() {
         <section className="hero" aria-labelledby="hero-title">
           <HeroSky variant="hero" />
           <div className="hero-content">
-            <p className="eyebrow">Collaborative study console</p>
             <h1 id="hero-title">Focus, in formation.</h1>
             <p className="lead">
               A quiet mission control for study sessions: shared focus cycles, a finite
@@ -79,7 +78,6 @@ export default function HomePage() {
           <div className="w">
             <div className="band-head">
               <div>
-                <p className="eyebrow">Flight plan / 01</p>
                 <h2 id="systems-title" className="display-xl">
                   Everything a session needs.
                   <br />
@@ -121,7 +119,6 @@ export default function HomePage() {
           <div className="w">
             <div className="band-head band-head-center">
               <div>
-                <p className="eyebrow">Instrument bay / 02</p>
                 <h2 id="consoles-title" className="display-xl">
                   Four consoles. One quiet room.
                 </h2>
@@ -130,8 +127,6 @@ export default function HomePage() {
 
             <div className="showcase-list">
               <Showcase
-                index="01"
-                label="Focus console"
                 title="A countdown you can actually see."
                 copy="A shared Pomodoro clock with custom focus, short-break, and long-break lengths. Every tab in the room sees the same timer, the same cycle count, and the same next move."
                 points={[
@@ -142,8 +137,6 @@ export default function HomePage() {
                 visual={<TimerMock />}
               />
               <Showcase
-                index="02"
-                label="Task manifest"
                 title="Turn “I should study” into a finite list."
                 copy="Capture what matters, give it a due date if it deserves one, and watch the progress bar move. Finished work leaves the active list with a single click."
                 points={[
@@ -155,8 +148,6 @@ export default function HomePage() {
                 reverse
               />
               <Showcase
-                index="03"
-                label="Crew comms"
                 title="One channel. Everyone in the same room."
                 copy="A compact crew panel shows who is online, who is heads-down, and who is on a break. The room channel handles quick check-ins, handoffs, and the occasional “starting now.”"
                 points={[
@@ -167,8 +158,6 @@ export default function HomePage() {
                 visual={<CommsMock />}
               />
               <Showcase
-                index="04"
-                label="Schedule + notes"
                 title="The next seven days, on one strip."
                 copy="Put study blocks and deadlines on a seven-day agenda, then keep formulas, questions, and reminders in a shared notes pad that saves as you type."
                 points={[
@@ -187,7 +176,6 @@ export default function HomePage() {
           <div className="w">
             <div className="band-head">
               <div>
-                <p className="eyebrow">Protocol / 03</p>
                 <h2 id="protocol-title" className="display-xl">
                   Three steps.
                   <br />
@@ -217,7 +205,6 @@ export default function HomePage() {
         <section className="cta-band" aria-labelledby="cta-title">
           <HeroSky variant="cta" />
           <div className="cta-content">
-            <p className="eyebrow">Mission control is open</p>
             <h2 id="cta-title" className="display-xxl">
               The room is open.
             </h2>

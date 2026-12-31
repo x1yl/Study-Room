@@ -110,7 +110,6 @@ export function FocusConsole({
     <section className="panel focus-panel" aria-labelledby="focus-heading">
       <div className="panel-head">
         <div>
-          <p className="eyebrow">01 / Focus console</p>
           <h2 id="focus-heading" className="panel-title display-md">
             {MODE_LABEL[timer.mode]}
           </h2>
