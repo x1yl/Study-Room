@@ -1,71 +1,68 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "~/styles/globals.css";
-import { GeistSans } from "geist/font/sans";
-import { type Metadata } from "next";
-import { TRPCReactProvider } from "~/trpc/react";
-import { auth } from "~/server/auth";
-import { ProfileMenu } from "./_components/ProfileMenu";
-import Footer from "./_components/Footer";
-import { headers } from "next/headers";
-import Link from "next/link";
-import Image from "next/image";
+
+const dDin = localFont({
+  src: "./fonts/D-DIN.woff",
+  variable: "--font-d-din",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+});
+
+const dDinBold = localFont({
+  src: "./fonts/D-DIN-Bold.woff",
+  variable: "--font-d-din-bold",
+  weight: "700",
+  style: "normal",
+  display: "swap",
+});
+
+const themeScript = `(function(){try{var t=localStorage.getItem("sr-theme");var d=t?t==="dark":!window.matchMedia("(prefers-color-scheme: light)").matches;document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
 export const metadata: Metadata = {
-  title: "StudySync - Focus Together",
+  metadataBase: new URL("https://study-room-sooty.vercel.app"),
+  title: {
+    default: "Study Room — Focus, in formation.",
+    template: "%s — Study Room",
+  },
   description:
-    "Boost your productivity with collaborative study rooms, calendar integration, and focused work sessions",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+    "A local-first study console: shared focus timers, tasks, a seven-day schedule, notes, and crew comms. No account, no server — everything stays in your browser.",
+  applicationName: "Study Room",
+  openGraph: {
+    title: "Study Room — Focus, in formation.",
+    description:
+      "A quiet mission control for study sessions: shared focus cycles, a finite task list, a seven-day schedule, and one channel for your crew.",
+    type: "website",
+    siteName: "Study Room",
+    url: "/",
+  },
+  twitter: {
+    card: "summary",
+    title: "Study Room — Focus, in formation.",
+    description:
+      "A local-first study console with shared focus timers, tasks, schedule, notes, and crew comms.",
+  },
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const session = await auth();
+export const viewport: Viewport = {
+  themeColor: "#000000",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable}`}>
+    <html
+      lang="en"
+      className={`${dDin.variable} ${dDinBold.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <meta name="apple-mobile-web-app-title" content="StudySync" />
-        <meta
-          name="google-site-verification"
-          content="ZdQDWk0xevv3I1HFeo_FpZZlm-M6P0CNr9lzwDXOsc0"
-        />
-        <meta name="theme-color" content="#3b82f6" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-        <TRPCReactProvider {...{ headers: headers() }}>
-          <nav className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-md">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="flex h-16 items-center justify-between">
-                <Link
-                  href="/"
-                  className="flex items-center gap-3 transition-opacity duration-200 hover:opacity-80"
-                >
-                  <div className="bg-primary-500 flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white">
-                    <Image
-                      src="/icon.svg"
-                      alt="StudySync Logo"
-                      className="h-6 w-6"
-                      width={24}
-                      height={24}
-                    />
-                  </div>
-                  <span className="text-xl font-semibold text-slate-900">
-                    StudySync
-                  </span>
-                </Link>
-                {session?.user && <ProfileMenu user={session.user} />}
-              </div>
-            </div>
-          </nav>
-
-          {/* Main Content */}
-          <main className="flex-1">{children}</main>
-
-          <Footer />
-        </TRPCReactProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

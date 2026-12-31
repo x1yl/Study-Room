@@ -1,72 +1,23 @@
 {
-  "name": "study",
-  "version": "0.1.0",
+  "name": "study-room",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "next build",
-    "check": "next lint && tsc --noEmit",
-    "db:generate": "prisma migrate dev",
-    "db:migrate": "prisma migrate deploy",
-    "db:push": "prisma db push",
-    "db:studio": "prisma studio",
     "dev": "next dev --turbo",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
-    "format:write": "prettier --write \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
-    "postinstall": "prisma generate",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "preview": "next build && next start",
+    "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.9.1",
-    "@headlessui/react": "^2.2.4",
-    "@heroicons/react": "^2.2.0",
-    "@marsidev/react-turnstile": "^1.1.0",
-    "@prisma/client": "^6.10.1",
-    "@t3-oss/env-nextjs": "^0.13.8",
-    "@tanstack/react-query": "^5.80.10",
-    "@trpc/client": "^11.4.2",
-    "@trpc/react-query": "^11.4.2",
-    "@trpc/server": "^11.4.2",
-    "@types/nodemailer": "^6.4.17",
-    "geist": "^1.4.2",
-    "googleapis": "^150.0.1",
-    "limiter": "^3.0.0",
     "next": "15.3.8",
-    "next-auth": "5.0.0-beta.25",
-    "nodemailer": "^7.0.3",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "server-only": "^0.0.1",
-    "superjson": "^2.2.2",
-    "zod": "^3.25.67"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.1",
-    "@eslint/js": "^9.29.0",
-    "@tailwindcss/postcss": "^4.1.10",
-    "@tailwindcss/typography": "^0.5.16",
-    "@types/eslint": "^9.6.1",
     "@types/node": "^24.0.3",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
-    "@typescript-eslint/eslint-plugin": "^8.34.1",
-    "@typescript-eslint/parser": "^8.34.1",
-    "eslint": "^9.29.0",
-    "eslint-config-next": "^15.3.4",
-    "postcss": "^8.5.6",
-    "prettier": "^3.5.3",
-    "prettier-plugin-tailwindcss": "^0.6.13",
-    "prisma": "^6.10.1",
-    "tailwindcss": "^4.1.10",
-    "typescript": "^5.8.3",
-    "typescript-eslint": "^8.34.1"
-  },
-  "ct3aMetadata": {
-    "initVersion": "7.38.1"
-  },
-  "packageManager": "pnpm@10.11.0+sha512.6540583f41cc5f628eb3d9773ecee802f4f9ef9923cc45b69890fb47991d4b092964694ec3a4f738a420c918a333062c8b925d312f42e4f0c263eb603551f977"
+    "typescript": "^5.8.3"
+  }
 }
